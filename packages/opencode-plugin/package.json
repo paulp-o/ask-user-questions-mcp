@@ -6,6 +6,11 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./server": "./dist/server.js",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "README.md",
@@ -36,6 +41,7 @@
   },
   "devDependencies": {
     "@opencode-ai/plugin": "^1.1.25",
+    "@opencode/plugin": "2.6.6",
     "@tsconfig/node22": "^22.0.1",
     "@types/node": "^22.13.0",
     "typescript": "^5.8.3"

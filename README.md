@@ -213,7 +213,15 @@ See the [Antigravity MCP documentation](https://antigravity.google/docs/mcp) for
 
 #### Configuration
 
-Add to `opencode.json`:
+For OpenCode 2, add the package to `plugins` in `opencode.json`:
+
+```json
+{
+  "plugins": ["@paulp-o/opencode-auq@latest"]
+}
+```
+
+For OpenCode 1, use the singular `plugin` key:
 
 ```json
 {

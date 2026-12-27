@@ -11,7 +11,15 @@ bun add -g @paulp-o/opencode-auq
 
 ## Configure OpenCode
 
-Add to `opencode.json`:
+For OpenCode 2, add the package to `plugins` in `opencode.json`:
+
+```json
+{
+  "plugins": ["@paulp-o/opencode-auq"]
+}
+```
+
+For OpenCode 1, use the singular `plugin` key:
 
 ```json
 {
