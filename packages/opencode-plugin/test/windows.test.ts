@@ -21,7 +21,7 @@ const questions = [
   },
 ];
 
-function mockAuqProcess() {
+function mockAuqProcess(answer = "") {
   const stdout = new PassThrough();
   const stderr = new PassThrough();
   const stdin = new PassThrough();
@@ -30,7 +30,10 @@ function mockAuqProcess() {
   stdin.on("data", (chunk) => {
     input += chunk;
   });
-  stdin.on("finish", () => queueMicrotask(() => child.emit("close", 0)));
+  stdin.on("finish", () => {
+    stdout.end(answer);
+    queueMicrotask(() => child.emit("close", 0));
+  });
   spawnMock.mockReturnValue(child as unknown as ChildProcessWithoutNullStreams);
   return { input: () => input };
 }
@@ -108,5 +111,54 @@ describe("OpenCode auq spawn", () => {
       'Could not find "auq" in an absolute PATH directory',
     );
     expect(spawnMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("OpenCode server entrypoint", () => {
+  async function registerTool() {
+    const { default: plugin } = await import("../src/server.js");
+    const transform = vi.fn();
+    await plugin.setup({
+      location: { directory: "/project/subdir" },
+      tool: { transform },
+    } as never);
+    expect(transform).toHaveBeenCalledTimes(1);
+    const add = vi.fn();
+    transform.mock.calls[0][0]({ add });
+    expect(add).toHaveBeenCalledTimes(1);
+    return add.mock.calls[0][0];
+  }
+
+  it("registers the question schema and forwards the answer and working directory in V2", async () => {
+    Object.defineProperty(process, "platform", { value: "linux" });
+    const child = mockAuqProcess("Yes\n");
+    const tool = await registerTool();
+    expect(tool.name).toBe("ask_user_questions");
+    expect(tool.input).toMatchObject({
+      type: "object",
+      required: ["questions"],
+      properties: { questions: { type: "array", minItems: 1 } },
+    });
+
+    const input = [{ ...questions[0], multiSelect: false }];
+    const result = await tool.execute({ questions: input });
+    expect(result.content).toBe("Yes");
+    expect(result.metadata.title).toBe("Questions: [Q0] Confirm");
+    expect(JSON.parse(child.input())).toEqual({
+      questions: input,
+      workingDirectory: "/project/subdir",
+    });
+  });
+
+  it("rejects malformed questions before launching the CLI", async () => {
+    const tool = await registerTool();
+    await expect(tool.execute({ questions: [] })).rejects.toThrow();
+    expect(spawnMock).not.toHaveBeenCalled();
+  });
+
+  it("retains the V1 factory for hosts that resolve the server subpath", async () => {
+    const { default: server } = await import("../src/server.js");
+    const { default: legacy } = await import("../src/index.js");
+    expect(server.server).toBe(legacy);
   });
 });
